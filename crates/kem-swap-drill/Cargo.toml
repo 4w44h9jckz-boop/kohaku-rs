@@ -1,0 +1,29 @@
+[package]
+name = "kem-swap-drill"
+version = "0.1.0"
+edition = "2024"
+# Upstream ethereum/kohaku-rs is MIT (its LICENSE file and `license = "MIT"` in
+# crates/Cargo.toml); see README.md.
+license = "MIT"
+description = "A KEM swap drill on a local chain: how fast senders leave a broken suite under the suites draft's ERC-5564 profile"
+publish = false
+
+# Its own workspace, not a member of crates/Cargo.toml: it builds the stealth wallet it
+# drills, whose build needs liboqs sources and a Python devnode outside this repository.
+[workspace]
+
+[dependencies]
+# The wallet under test, at the commit that adds the experimental suite 0xf3 behind its
+# `drill` feature. Nothing here reimplements a suite.
+pqsap-wallet = { git = "https://github.com/4w44h9jckz-boop/kem-agi-4-privacy", rev = "bee85d7c1bbcfd47ded336c72bb116e5abd64e2b", features = ["drill"] }
+alloy-primitives = "1.7"
+alloy-sol-types = "1.7"
+k256 = { version = "0.13", features = ["arithmetic"] }
+serde_json = "1"
+zeroize = "1"
+
+[lints.clippy]
+cast_possible_truncation = { level = "allow" }
+missing_errors_doc = { level = "allow" }
+pedantic = { level = "warn", priority = -1 }
+result_large_err = { level = "allow" }
