@@ -30,9 +30,9 @@ contract the wallet deploys:
 
 The experimental suite is `0xf3`, a Diffie-Hellman KEM over secp256k1 (wallet feature
 `drill`, module `wallet/src/suites/drill_secp256k1.rs`). The suites draft keeps
-`0xf0`-`0xfe` for experiments that must not appear on public networks. `0xf0` is the delivery
-simulation's, and `0xf1` and `0xf2` are Railgun's, so the drill takes `0xf3`. A
-default build of the wallet does not know `0xf3`.
+`0xf0`-`0xfe` for experiments that must not appear on public networks. The wallet's
+repository uses `0xf1` and `0xf2` for Railgun, so the drill takes `0xf3`. A default
+build of the wallet does not know `0xf3`.
 
 **The break is modelled.** The attacker gets a decapsulation oracle for `0xf3` only
 (`src/oracle.rs`). The oracle answers decapsulation queries under `0xf3` for every key
