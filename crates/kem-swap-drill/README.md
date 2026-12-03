@@ -63,6 +63,28 @@ The record has a pass flag for each check under `run.checks`, and the metrics un
 | `payments_attacker_reads` | exactly the payments made under `0xf3` before the deny (100) |
 | `baseline_receiver_txs` | 100 |
 
+## Results
+
+The run at `4ad502e` (clean tree, 268 s) is recorded in
+[`bench/results/2026-12-03-kem-swap-drill.json`](../../bench/results/2026-12-03-kem-swap-drill.json).
+All 17 checks pass.
+
+| Metric | Measured |
+|---|---|
+| Blocks from the last canary claim to the deny / to the first X-Wing payment | 0 / 1 (0.668 s) |
+| Receiver transactions in the switch: 90 prepared / 10 unprepared | 0 / 10 |
+| Lines changed to add suite `0xf3`: wallet / contracts / circuits | 126 / 0 / 0 |
+| Lines changed to add a suite to the Lean specification (`75ec0de`) | 19 |
+| Contract code changed during the switch | no (code hashes as deployed) |
+| Payments under `0xf3` after the deny | 0 |
+| Payments the attacker reads (all made under `0xf3` before the deny, each linked to its receiver and note) | 100 of 100; X-Wing: 0 of 100 |
+| Receiver transactions for the fixed-scheme baseline | 100 |
+
+On this devnode, the 10 re-registrations of the switch used 41.6 M gas, and the baseline's 100
+new entries used 456.4 M. The devnode charges EIP-8037 state gas, so these are not
+mainnet figures, but the ratio is the one that matters: one entry per unprepared receiver
+against one per receiver.
+
 ## Running it
 
 The wallet builds FrodoKEM from liboqs 0.16.0 sources. It looks for them at

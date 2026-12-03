@@ -1,0 +1,447 @@
+{
+  "command": "target/release/kem-swap-drill",
+  "commit": "4ad502e6121c52a0f0fdd90574bd6837f05e5ea3",
+  "inputs": {
+    "amount_wei": "1000000000000000",
+    "break_model": "decapsulation oracle for 0xf3 only (holds the 0xf3 secret keys, refuses every other suite); not a break of X-Wing or of secp256k1 discrete logs",
+    "broken_suite": {
+      "id": "0xf3",
+      "name": "secp256k1 DH-KEM (drill, local chains only)"
+    },
+    "canary_posters": 3,
+    "chain": {
+      "chain_id": 31337,
+      "devnode": "/root/.cargo/git/checkouts/kem-agi-4-privacy-bcb6f71bd2e90981/bee85d7/wallet/../chain/devnode.py",
+      "one_block_per_transaction": true
+    },
+    "prepared": 90,
+    "receivers": 100,
+    "replacement_scheme_id": "0x50514632",
+    "scheme_id": "0x50514147",
+    "senders": 4,
+    "suite_table": [
+      "0x01",
+      "0x03",
+      "0xf3"
+    ],
+    "surviving_suite": {
+      "id": "0x01",
+      "name": "X-Wing"
+    },
+    "unprepared": 10,
+    "wallet": {
+      "features": [
+        "drill"
+      ],
+      "repository": "https://github.com/4w44h9jckz-boop/kem-agi-4-privacy",
+      "rev": "bee85d7c1bbcfd47ded336c72bb116e5abd64e2b"
+    }
+  },
+  "invocation": "cd crates/kem-swap-drill && cargo run --release",
+  "lines": {
+    "circuit_lines": 0,
+    "contract_lines": 0,
+    "lean_commit": "75ec0dea56eef1f9e8e41130e8d2aef8b690e421",
+    "lean_files": [
+      {
+        "added": 19,
+        "path": "spec/lean/PQSAP.lean",
+        "removed": 0
+      }
+    ],
+    "lean_lines": 19,
+    "wallet_commit": "bee85d7c1bbcfd47ded336c72bb116e5abd64e2b",
+    "wallet_files": [
+      {
+        "added": 2,
+        "path": "wallet/Cargo.toml",
+        "removed": 0
+      },
+      {
+        "added": 120,
+        "path": "wallet/src/suites/drill_secp256k1.rs",
+        "removed": 0
+      },
+      {
+        "added": 4,
+        "path": "wallet/src/suites/mod.rs",
+        "removed": 0
+      }
+    ],
+    "wallet_lines": 126
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4,
+    "os": "Linux 6.18.44-fc-v1157",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "metrics": {
+    "baseline_receiver_txs": 100,
+    "blocks_last_canary_claim_to_deny": 0,
+    "blocks_last_canary_claim_to_first_xwing_payment": 1,
+    "circuit_lines_changed": 0,
+    "contract_code_changed_during_switch": false,
+    "contract_lines_changed": 0,
+    "lean_lines_adding_suite": 19,
+    "payments_attacker_reads": 100,
+    "payments_under_denied_suite_after_deny": 0,
+    "payments_under_f3_before_deny": 100,
+    "receiver_txs_switch_prepared": 0,
+    "receiver_txs_switch_unprepared": 10,
+    "seconds_last_canary_claim_to_first_xwing_payment": 0.668,
+    "wallet_lines_adding_suite": 126
+  },
+  "pass": true,
+  "phases": {
+    "baseline": {
+      "blocks": [
+        321,
+        420
+      ],
+      "gas": "456364892",
+      "receiver_txs": 100
+    },
+    "setup_registrations": {
+      "blocks": [
+        5,
+        104
+      ],
+      "gas": "425322356",
+      "receiver_txs": 100
+    },
+    "steady": {
+      "blocks": [
+        108,
+        207
+      ],
+      "gas": "22918768",
+      "payments": 100
+    },
+    "switch": {
+      "blocks": [
+        211,
+        320
+      ],
+      "payment_gas": "25589524",
+      "payments": 100,
+      "receiver_registration_gas": "41621048"
+    }
+  },
+  "retrieved": "2026-12-03T10:53:33Z",
+  "run": {
+    "checks": [
+      {
+        "check": "setup: 90 receivers list 0xf3 then X-Wing, 10 list 0xf3 only",
+        "detail": {
+          "listing_f3_only": 10,
+          "listing_f3_then_xwing": 90,
+          "registrations_mined": 100
+        },
+        "pass": true
+      },
+      {
+        "check": "setup: three posters each post a canary for 0xf3",
+        "detail": {
+          "canaries": 3
+        },
+        "pass": true
+      },
+      {
+        "check": "steady state: senders pay all 100 receivers under 0xf3",
+        "detail": {
+          "payments": 100,
+          "under_f3": 100
+        },
+        "pass": true
+      },
+      {
+        "check": "steady state: every receiver finds its payment and opens its note",
+        "detail": {
+          "found": 100
+        },
+        "pass": true
+      },
+      {
+        "check": "the oracle covers 0xf3 only: it holds no X-Wing key and answers no X-Wing query",
+        "detail": {
+          "f3_keys_covered": 103,
+          "xwing_keys_refused": 90
+        },
+        "pass": true
+      },
+      {
+        "check": "break: the attacker claims all three canaries",
+        "detail": {
+          "claims": 3,
+          "last_claim_block": 210
+        },
+        "pass": true
+      },
+      {
+        "check": "detection: no sender denies 0xf3 before the third claim; all four deny it after it",
+        "detail": {
+          "deny_block": 210,
+          "senders_denying_after_each_claim": [
+            0,
+            0,
+            4
+          ]
+        },
+        "pass": true
+      },
+      {
+        "check": "switch: senders pay the 90 prepared under X-Wing with no receiver transaction",
+        "detail": {
+          "entries_unchanged": 90,
+          "paid_under_xwing": 90,
+          "receiver_txs": 0
+        },
+        "pass": true
+      },
+      {
+        "check": "switch: senders refuse the 10 unprepared, each registers X-Wing with one transaction, then is paid under it",
+        "detail": {
+          "paid_under_xwing_after": 10,
+          "receiver_txs": 10,
+          "refused": 10
+        },
+        "pass": true
+      },
+      {
+        "check": "switch: no contract or wallet code changes (contract code hashes as deployed; the senders' suite table is the one they started with; only their deny lists changed)",
+        "detail": {
+          "code_hashes": [
+            "0xa06e520f6ae32cfd891de6da49f9579a21117fb99713c319f30b025ab7f03bde",
+            "0x3c67f3273ae1b9289e58a109391991dca0311e278af6b7bcdc6bb962d002d31e",
+            "0xd533cc4d6bcd63cce0c6e5a480e1f74dee7b728d96eb9be9584476f4c087f5ab",
+            "0x64864cd7bef37674808cbd1df00b2bbd795ac46de31a3ddf47c1e39d723df984"
+          ],
+          "suite_table": [
+            1,
+            3,
+            243
+          ]
+        },
+        "pass": true
+      },
+      {
+        "check": "harvest: the attacker reads every payment made under 0xf3 before the deny, each linked to its receiver",
+        "detail": {
+          "f3_payments_before_deny": 100,
+          "linked_to_receiver_and_note": 100,
+          "read": 100
+        },
+        "pass": true
+      },
+      {
+        "check": "harvest: none after: no payment under 0xf3 after the deny, and the attacker reads nothing after it",
+        "detail": {
+          "f3_payments_after_deny": 0,
+          "oracle_answered": 103,
+          "oracle_queries": 29959,
+          "read_after_deny": 0,
+          "xwing_payments": 100,
+          "xwing_read": 0
+        },
+        "pass": true
+      },
+      {
+        "check": "receivers find both payments; the 0xf3 one is marked exposed, the X-Wing one is not",
+        "detail": {
+          "receivers": 100
+        },
+        "pass": true
+      },
+      {
+        "check": "baseline: with a fixed scheme, every receiver needs a new entry (100 transactions) and none is payable before its own",
+        "detail": {
+          "payable_after": 100,
+          "payable_under_new_scheme_before": 0,
+          "receiver_txs": 100
+        },
+        "pass": true
+      },
+      {
+        "check": "adding a suite: the wallet built here is the commit that adds 0xf3",
+        "detail": {
+          "head": "bee85d7c1bbcfd47ded336c72bb116e5abd64e2b"
+        },
+        "pass": true
+      },
+      {
+        "check": "adding a suite: wallet lines only; zero contract and circuit lines",
+        "detail": {
+          "circuit": 0,
+          "contract": 0,
+          "outside_wallet": 0,
+          "wallet": 126
+        },
+        "pass": true
+      },
+      {
+        "check": "adding a suite to the Lean specification (toyC)",
+        "detail": {
+          "lean": 19
+        },
+        "pass": true
+      }
+    ],
+    "measures": {},
+    "notes": [],
+    "pass": true,
+    "scenario": "kem-swap-drill",
+    "seconds": 267.0,
+    "transactions": [
+      {
+        "block": 1,
+        "gas_used": "1124915",
+        "hash": "0xd45929a10434331ef3d572feb8a0ece4b7707eefe6478826d6f3b593d033c7ea",
+        "status": true,
+        "what": "deploy ERC5564Announcer"
+      },
+      {
+        "block": 2,
+        "gas_used": "4296115",
+        "hash": "0x1dcfcfff5a9e3f87c2ceffbfa279735fb3d184066e065d0afd8fbfb9b4668c26",
+        "status": true,
+        "what": "deploy ERC6538Registry"
+      },
+      {
+        "block": 3,
+        "gas_used": "1278059",
+        "hash": "0x12ea444a917ec7b1b9346804ed30c9260969f237d5b54966d96b2c3c4868c929",
+        "status": true,
+        "what": "deploy StealthPay"
+      },
+      {
+        "block": 4,
+        "gas_used": "2309442",
+        "hash": "0x8a74b2898cce3313ebf7661577c8f8d2cbdced9eca6949fde4774d2c54bccaad",
+        "status": true,
+        "what": "deploy SuiteCanary"
+      },
+      {
+        "block": 105,
+        "gas_used": "355878",
+        "hash": "0x5f93abf10d335bf05f00ef025e656465a99105b881bf3419cd6f9b67c91fbec9",
+        "status": true,
+        "what": "post canary for 0xf3"
+      },
+      {
+        "block": 106,
+        "gas_used": "257946",
+        "hash": "0xc309bb62e555d6d46d5736b3cbf325ab9984ed052a5a05e77f5799f4e4a7bca3",
+        "status": true,
+        "what": "post canary for 0xf3"
+      },
+      {
+        "block": 107,
+        "gas_used": "257958",
+        "hash": "0x9b303e468b4a5d7cfa40c23b3549970f305cdcc60f5c6ca53fa06302103e466a",
+        "status": true,
+        "what": "post canary for 0xf3"
+      },
+      {
+        "block": 208,
+        "gas_used": "136557",
+        "hash": "0xecd4ff5abded273e2db5ecc560f94e2285b829a304212a1eb41372e3b058bcb5",
+        "status": true,
+        "what": "attacker claims canary 0"
+      },
+      {
+        "block": 209,
+        "gas_used": "136569",
+        "hash": "0x6455a8fa35be32ef8b2d1fe281b2bc151f753870764e7f1f926357143ed4e7a1",
+        "status": true,
+        "what": "attacker claims canary 1"
+      },
+      {
+        "block": 210,
+        "gas_used": "136569",
+        "hash": "0x6bef45456d31bdb94ebbdd1a22b76301f4a5975add5382b5cef2f7ac2d60f1ef",
+        "status": true,
+        "what": "attacker claims canary 2"
+      },
+      {
+        "block": 211,
+        "gas_used": "255886",
+        "hash": "0x838a1f38656471eeb1b38c722806ac29c1501c96adc5f192b77effbb54a5d32a",
+        "status": true,
+        "what": "first X-Wing payment"
+      },
+      {
+        "block": 301,
+        "gas_used": "4162082",
+        "hash": "0x0fe3e28a40997ab6048e2142dfd36fba751629e9ff16bf58d24adffbc8cdf716",
+        "status": true,
+        "what": "unprepared receiver 90 registers X-Wing"
+      },
+      {
+        "block": 302,
+        "gas_used": "4162058",
+        "hash": "0xa186404f88d82f794c23ba6c2be1dea28bf9f2d83a43e012ecab941be4c1ea5b",
+        "status": true,
+        "what": "unprepared receiver 91 registers X-Wing"
+      },
+      {
+        "block": 303,
+        "gas_used": "4162094",
+        "hash": "0xf7ea71fc51fcd229b949a6c719cb2afa1c93e6ff3cefe15099b1f79a4a0773ad",
+        "status": true,
+        "what": "unprepared receiver 92 registers X-Wing"
+      },
+      {
+        "block": 304,
+        "gas_used": "4162106",
+        "hash": "0xe70082a171aa10e4807b7f661e4ff5e2cc36affb22406917edb8d2d8b1c45600",
+        "status": true,
+        "what": "unprepared receiver 93 registers X-Wing"
+      },
+      {
+        "block": 305,
+        "gas_used": "4162118",
+        "hash": "0xbe76cd61a3acce5bedc55f2d956bc6eed0c96ae9312c5eb2edf6695fd72645cb",
+        "status": true,
+        "what": "unprepared receiver 94 registers X-Wing"
+      },
+      {
+        "block": 306,
+        "gas_used": "4162082",
+        "hash": "0x76cfdc0f75a1f2aece608b1d8ac2a3fdc8f904d3de7efa919fd52beb8ffb20ff",
+        "status": true,
+        "what": "unprepared receiver 95 registers X-Wing"
+      },
+      {
+        "block": 307,
+        "gas_used": "4162154",
+        "hash": "0x8402c2c9461e42aafc37022d53fb898954e21e08b3ebcec9b9db218de7dcd857",
+        "status": true,
+        "what": "unprepared receiver 96 registers X-Wing"
+      },
+      {
+        "block": 308,
+        "gas_used": "4162130",
+        "hash": "0x07594b47ac87c9b0655e766aaadaa0db67146aa580493d0818b146b29575e6b2",
+        "status": true,
+        "what": "unprepared receiver 97 registers X-Wing"
+      },
+      {
+        "block": 309,
+        "gas_used": "4162118",
+        "hash": "0x75adc8f27afb836ac6a69cf396b5b3ad6e25ffa0b9e51f9dc3c1908f2f75d414",
+        "status": true,
+        "what": "unprepared receiver 98 registers X-Wing"
+      },
+      {
+        "block": 310,
+        "gas_used": "4162106",
+        "hash": "0xcf10fcc423e0b98358df85ff6ed6892b699b4a4824ea81823d51b69f1388e46c",
+        "status": true,
+        "what": "unprepared receiver 99 registers X-Wing"
+      }
+    ]
+  },
+  "seconds_total": 267.7,
+  "worktree_dirty": false
+}
