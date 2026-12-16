@@ -162,6 +162,52 @@ new entries used 456.4 M. The devnode charges EIP-8037 state gas, so these are n
 mainnet figures, but the ratio is the one that matters: one entry per unprepared receiver
 against one per receiver.
 
+### Sweep over the ship delay and the read interval
+
+The sweep at `bf04163` (clean tree, 3073.9 s, seed `0x00...0107`) is recorded in
+[`bench/results/2026-12-16-kem-swap-drill-sweep.json`](../../bench/results/2026-12-16-kem-swap-drill-sweep.json).
+Every check passes in all 15 settings, and at the defaults the 18th check finds no
+difference from the first record. Payments under `0xf3` include the 100 of the steady
+state. In every setting the attacker reads each payment made under `0xf3` and none of the
+100 under X-Wing.
+
+| Until shipped | Ship delay | Read interval | Under `0xf3` / all payments | Under `0xf3` after the last claim / payments after it | Attacker reads | Receiver txs, prepared / unprepared | Refused attempts, prepared / unprepared | Blocks from the last claim to the last deny / first X-Wing payment / last receiver paid under X-Wing |
+|---|---|---|---|---|---|---|---|---|
+| refuse | 0 | 1 | 100 / 200 (50.0%) | 0 / 100 (0.0%) | 100 | 0 / 10 | 0 / 10 | 0 / 1 / 110 |
+| refuse | 0 | 10 | 103 / 203 (50.7%) | 3 / 103 (2.9%) | 103 | 0 / 10 | 0 / 10 | 7 / 1 / 113 |
+| refuse | 0 | 100 | 153 / 253 (60.5%) | 53 / 153 (34.6%) | 153 | 0 / 10 | 0 / 10 | 90 / 18 / 163 |
+| refuse | 10 | 1 | 100 / 200 (50.0%) | 0 / 100 (0.0%) | 100 | 0 / 10 | 10 / 10 | 0 / 11 / 120 |
+| refuse | 10 | 10 | 103 / 203 (50.7%) | 3 / 103 (2.9%) | 103 | 0 / 10 | 7 / 10 | 7 / 11 / 120 |
+| refuse | 10 | 100 | 153 / 253 (60.5%) | 53 / 153 (34.6%) | 153 | 0 / 10 | 0 / 10 | 90 / 18 / 163 |
+| refuse | 100 | 1 | 100 / 200 (50.0%) | 0 / 100 (0.0%) | 100 | 0 / 10 | 90 / 20 | 0 / 101 / 210 |
+| refuse | 100 | 10 | 103 / 203 (50.7%) | 3 / 103 (2.9%) | 103 | 0 / 10 | 87 / 20 | 7 / 101 / 210 |
+| refuse | 100 | 100 | 153 / 253 (60.5%) | 53 / 153 (34.6%) | 153 | 0 / 10 | 37 / 20 | 90 / 101 / 210 |
+| pay | 10 | 1 | 110 / 210 (52.4%) | 10 / 110 (9.1%) | 110 | 0 / 10 | 0 / 10 | 10 / 11 / 120 |
+| pay | 10 | 10 | 114 / 214 (53.3%) | 14 / 114 (12.3%) | 114 | 0 / 10 | 0 / 10 | 17 / 13 / 124 |
+| pay | 10 | 100 | 153 / 253 (60.5%) | 53 / 153 (34.6%) | 153 | 0 / 10 | 0 / 10 | 90 / 18 / 163 |
+| pay | 100 | 1 | 200 / 300 (66.7%) | 100 / 200 (50.0%) | 200 | 0 / 10 | 0 / 10 | 100 / 101 / 210 |
+| pay | 100 | 10 | 203 / 303 (67.0%) | 103 / 203 (50.7%) | 203 | 0 / 10 | 0 / 10 | 107 / 101 / 213 |
+| pay | 100 | 100 | 253 / 353 (71.7%) | 153 / 253 (60.5%) | 253 | 0 / 10 | 0 / 10 | 190 / 118 / 263 |
+
+Ship delay and read interval are in blocks.
+
+- under `refuse`, the payments under `0xf3` after the last claim follow the read interval
+  alone. They are 0, 3 and 53 for a read every 1, 10 and 100 blocks, at every ship delay.
+  A late backup shows up as refused payments and a later switch. With a read every block
+  and the backup 100 blocks late, the senders refused 90 attempts to prepared receivers,
+  and the last receiver was paid under X-Wing 210 blocks after the last claim, against 110
+  with no delay.
+- under `pay`, they follow whichever comes later, the backup or the read. With a read every
+  block they are 10 and 100 for a backup 10 and 100 blocks late, and with the backup 100
+  blocks late and a read every 100 blocks they are 153.
+- the receivers send the same transactions in every setting, none from the 90 prepared and
+  one each from the 10 unprepared.
+- with a read every 100 blocks, the four senders deny 90, 15, 40 and 65 blocks after the
+  last claim (under `pay` with the backup 100 blocks late, 190, 115, 140 and 165). They
+  read after blocks whose number ends in 00, 25, 50 and 75, and the last claim is in
+  block 210. A claim in another block would give other waits.
+- the drill attempts one payment per block, so these counts hold at that rate.
+
 ## Running it
 
 The wallet builds FrodoKEM from liboqs 0.16.0 sources. It looks for them at
