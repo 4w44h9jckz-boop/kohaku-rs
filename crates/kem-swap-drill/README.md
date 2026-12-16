@@ -3,7 +3,10 @@
 How fast can senders stop using a broken KEM suite, under the suites draft's ERC-5564
 profile? This drill measures it on a local chain, with every number taken from a run and
 written to `bench/results/<date>-kem-swap-drill.json` (at this repository's root) with the
-commit, the command, the inputs and a pass flag for every check.
+commit, the command, the inputs and a pass flag for every check. Two parameters, the
+blocks wallets take to ship the backup suite and the blocks between their canary reads, set
+how many payments still go under the broken suite; a sweep over them is written to
+`bench/results/<date>-kem-swap-drill-sweep.json`.
 
 It is an experiment (`experiment/kem-swap-drill`), not a library: it runs the stealth
 address wallet of [kem-agi-4-privacy](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy)
@@ -20,7 +23,7 @@ contract the wallet deploys:
 | Setup | 100 receivers register. 90 list a breakable experimental suite first and X-Wing (`0x01`) second; 10 list only the experimental suite. Three posters each post a canary for it. |
 | Steady state | Four senders pay all 100 receivers. Each sender takes the first suite in the receiver's list it knows and has not denied: the experimental suite. |
 | Break | The attacker claims all three canaries. |
-| Detection | After each claim, every sender's wallet reads the canary contract. Once every poster it trusts has a claimed canary, it adds the suite to its deny list (the N-poster rule). |
+| Detection | Every sender's wallet reads the canary contract after every block, so after each claim (less often with `--read-interval`). Once every poster it trusts has a claimed canary, it adds the suite to its deny list (the N-poster rule). |
 | Switch | Senders pay the 90 prepared receivers under X-Wing, with no transaction from those receivers and no change to any contract or to the wallet's code. They refuse the 10 unprepared receivers. Each of those registers X-Wing with one transaction and is then paid under it. |
 | Harvest | The attacker reads every registry entry ever set and tries every listed key on every announcement through its oracle. |
 | Baseline | Without agility, a fixed scheme (ERC-5564's scheme 1, or ERC-8441's 3) has one key type per entry. Leaving it needs a new scheme id, a wallet release and a new entry from every receiver. The drill posts those 100 entries under a stand-in id and counts the transactions. |
@@ -47,10 +50,84 @@ stand-in for "this suite is broken". It is not an attack:
   (ERC section 10.8). The drill grants only `0xf3` decapsulation, so it measures what
   the attacker reads, not what it could steal.
 
+## Ship delay and canary read interval
+
+In the drill as first recorded, every sender reads the canary contract after every block
+and its wallet already knows X-Wing, so the switch starts in the block after the last
+claim. Two parameters stretch that timeline (`src/schedule.rs`), and a third says what a
+sender does in between:
+
+- `--ship-delay <blocks>` (default 0): the wallets that lack X-Wing ship it this many
+  blocks after the last canary claim. These are the four senders' wallets and the 10
+  unprepared receivers'. Until then the drill drops X-Wing from the entry a sender's
+  wallet pays from, as a wallet that does not know the suite would, and an unprepared
+  receiver cannot register it. One value applies to every such wallet, so the drill has
+  no spread of release dates across wallets.
+- `--read-interval <blocks>` (default 1): sender `s` reads the canary contract after
+  every block `b` with `b mod k = floor(s * k / 4)`. With `k = 1` that is every block.
+  Otherwise each sender reads once per interval, at offsets spread evenly over it, and
+  the wait from the last claim to a sender's read depends on where the claim falls in
+  its interval.
+- `--until-shipped refuse|pay` (default `refuse`): what a sender does after its read and
+  before X-Wing ships. `refuse` is the wallet's own rule. The read puts `0xf3` on the
+  deny list, and with no other suite it knows, the wallet refuses to pay. `pay` is a
+  wallet that acts on its reads only once X-Wing has shipped, and pays under `0xf3`
+  until then. With no ship delay the two are the same run.
+
+After the last claim, the senders go on paying the receivers in turn (receiver `i` by
+sender `i mod 4`), one attempt per block as in the steady state, until every receiver
+has been paid under X-Wing. A sender pays under the first suite in the entry that its
+wallet knows and has not denied. When it refuses, it sends nothing, and the block holds
+the receiver's X-Wing registration if the receiver is unprepared and its wallet has
+shipped X-Wing. Otherwise the block is empty (the devnode's `evm_mine`). A refusal takes
+its block as a payment would, so one sender's refusals do not speed up another's
+payments, and the refused payment waits for the receiver's next turn. The payments under
+`0xf3` after the last claim are then those each sender made before it acted on the claim.
+
+With the defaults this is the drill as first recorded, block for block. An 18th check
+runs only then. It compares the run with `bench/results/2026-12-03-kem-swap-drill.json`
+and passes if the 17 checks with their details, the metrics, the line counts, and every
+phase's blocks, payments and receiver transactions are the same. It leaves out
+wall-clock seconds and gas. It also leaves out the contracts' code hashes. The
+registry's code embeds its EIP-712 domain separator, which holds the registry's address,
+and that address follows from the run's seed. Each run still checks its hashes against
+those at deployment.
+
+### Running a sweep
+
+A comma-separated list for any parameter runs every combination. The drill builds the
+setup and steady state once and runs each setting from there, reverting the devnode with
+`evm_snapshot` and `evm_revert` so that every setting starts from the same chain, keys
+and payments. It writes one record, `bench/results/<date>-kem-swap-drill-sweep.json`. A
+sweep needs a fixed seed, which the record keeps under `inputs.seed`. The sweep below ran
+as:
+
+```bash
+cd crates/kem-swap-drill && cargo run --release -- \
+  --seed 0000000000000000000000000000000000000000000000000000000000000107 \
+  --ship-delay 0,10,100 --read-interval 1,10,100 --until-shipped refuse,pay
+```
+
+`pay` with no ship delay is the `refuse` run, so it is left out, which leaves 15
+settings. Each runs the whole drill from the break on, with its own checks (the 17, and
+the 18th at the defaults). The record's `table` has a row per setting with:
+
+- `payments`, `payments_under_broken_suite` and `share_under_broken_suite`, over the
+  whole run, the 100 steady-state payments included
+- `under_broken_suite_after_last_claim` and `share_after_last_claim_under_broken_suite`,
+  over the payments made after the last claim
+- `payments_attacker_reads`
+- `receiver_txs_switch`, for the prepared and the unprepared receivers
+- `refused_attempts`, the payment attempts the senders' wallets refused
+- `blocks_after_last_claim`, to the backup shipping, to each sender's deny, to the first
+  X-Wing payment and to the last receiver paid under X-Wing
+
+A single run records the same fields under `exposure`.
+
 ## Checks and metrics
 
 The record has a pass flag for each check under `run.checks`, and the metrics under
-`metrics`:
+`metrics`. The expected values below are those at the defaults:
 
 | Metric | Expected |
 |---|---|
@@ -98,10 +175,15 @@ cd crates/kem-swap-drill && cargo run --release
 
 - `PQSAP_CHAIN_DIR` overrides where `devnode.py` is found. The default is `chain/` in cargo's checkout of the wallet.
 - `PQSAP_REPO` overrides where the drill reads the wallet's git history for the line counts. The default is the same checkout.
-- `PQSAP_RUN_SEED` (64 hex digits) fixes the run's accounts and keys. Otherwise they are random and never printed.
+- `PQSAP_RUN_SEED` (64 hex digits) fixes the run's accounts and keys. Otherwise they are random and never printed. `--seed` does the same and takes precedence. A fixed seed is recorded under `inputs.seed`.
+- `--ship-delay`, `--read-interval` and `--until-shipped` set the timeline, and lists of values make a sweep (see [Ship delay and canary read interval](#ship-delay-and-canary-read-interval)).
 
-`cargo test --release` runs the unit tests for the oracle and the line counts, without a
-chain or network.
+The seed fixes the accounts and the receivers' keys. The canary keys and each payment's
+encapsulation randomness still come from the operating system. They change bytes and gas
+from run to run; the counts and blocks stay the same.
+
+`cargo test --release` runs the unit tests for the oracle, the line counts and the
+parameters' schedule, without a chain or network.
 
 The crate is its own workspace, not a member of `crates/Cargo.toml`. Its build needs
 liboqs sources, and its run needs a Python devnode, both outside this repository, so it

@@ -13,6 +13,7 @@ use pqsap_wallet::suites::by_id;
 use std::cell::Cell;
 use std::collections::HashMap;
 
+#[derive(Clone)]
 pub struct BreakOracle {
     suite: u8,
     keys: HashMap<Vec<u8>, Vec<u8>>,
