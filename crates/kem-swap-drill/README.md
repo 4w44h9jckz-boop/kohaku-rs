@@ -223,6 +223,7 @@ cd crates/kem-swap-drill && cargo run --release
 - `PQSAP_REPO` overrides where the drill reads the wallet's git history for the line counts. The default is the same checkout.
 - `PQSAP_RUN_SEED` (64 hex digits) fixes the run's accounts and keys. Otherwise they are random and never printed. `--seed` does the same and takes precedence. A fixed seed is recorded under `inputs.seed`.
 - `--ship-delay`, `--read-interval` and `--until-shipped` set the timeline, and lists of values make a sweep (see [Ship delay and canary read interval](#ship-delay-and-canary-read-interval)).
+- `--profile <file>` names the delivery profile the drill runs under, which is `checklist/experiments/profiles/kohaku-drill.json` in a checkout of the wallet's repository. A run of one setting then records the profile's path and id (keccak256 of the RFC 8785 encoding of its `profile` member, computed in `src/produced.rs`) under `profiles`, and every announcement and registry entry on the chain, of any scheme id, under `produced`, each with its phase and the verdict the drill expects. That repository's `checklist/experiments/check.py` reads them under the profile. A sweep does not record them.
 
 The seed fixes the accounts and the receivers' keys. The canary keys and each payment's
 encapsulation randomness still come from the operating system. They change bytes and gas

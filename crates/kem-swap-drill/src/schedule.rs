@@ -97,10 +97,14 @@ pub struct Args {
     pub ship_delays: Vec<u64>,
     pub read_intervals: Vec<u64>,
     pub until_shipped: Vec<UntilShipped>,
+    /// The delivery profile the drill runs under (kem-agi-4-privacy's
+    /// checklist/experiments/profiles/kohaku-drill.json): a run of one setting records
+    /// its id and every announcement and registry entry, to be read under it.
+    pub profile: Option<String>,
 }
 
 pub const USAGE: &str = "usage: kem-swap-drill [--seed <64 hex digits>] [--ship-delay <blocks>[,...]] \
-[--read-interval <blocks>[,...]] [--until-shipped refuse|pay[,...]]";
+[--read-interval <blocks>[,...]] [--until-shipped refuse|pay[,...]] [--profile <delivery profile file>]";
 
 fn list<T>(v: &str, f: impl Fn(&str) -> Result<T, String>) -> Result<Vec<T>, String> {
     v.split(',').map(|x| f(x.trim())).collect()
@@ -122,6 +126,7 @@ impl Args {
             ship_delays: vec![Params::DEFAULT.ship_delay],
             read_intervals: vec![Params::DEFAULT.read_interval],
             until_shipped: vec![Params::DEFAULT.until_shipped],
+            profile: None,
         };
         let mut it = args.into_iter();
         while let Some(flag) = it.next() {
@@ -140,6 +145,7 @@ impl Args {
                     a.read_intervals = list(&value()?, blocks("--read-interval", 1))?;
                 }
                 "--until-shipped" => a.until_shipped = list(&value()?, UntilShipped::parse)?,
+                "--profile" => a.profile = Some(value()?),
                 _ => return Err(format!("unknown argument {flag:?}\n{USAGE}")),
             }
         }
