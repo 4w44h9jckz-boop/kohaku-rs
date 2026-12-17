@@ -162,6 +162,14 @@ new entries used 456.4 M. The devnode charges EIP-8037 state gas, so these are n
 mainnet figures, but the ratio is the one that matters: one entry per unprepared receiver
 against one per receiver.
 
+The run at `f681525` with `--profile` (clean tree, 287.4 s) is recorded in
+[`bench/results/2026-12-17-kem-swap-drill.json`](../../bench/results/2026-12-17-kem-swap-drill.json).
+All 18 checks pass, the 18th finding no difference from the first record. It runs under the wallet
+repository's `checklist/experiments/profiles/kohaku-drill.json` (id `0xea1f404b...`), and that
+repository's `checklist/experiments/check.py` reads its 200 announcements and 110 registry entries
+under the profile as valid, and the baseline's 100 entries, under the stand-in scheme id, as
+outside it.
+
 ### Sweep over the ship delay and the read interval
 
 The sweep at `bf04163` (clean tree, 3073.9 s, seed `0x00...0107`) is recorded in
