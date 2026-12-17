@@ -1015,7 +1015,9 @@ fn main() {
     let rpc = &world.rpc;
 
     if sweep && args.profile.is_some() {
-        eprintln!("--profile records the bytes of a run of one setting; a sweep does not record them");
+        eprintln!(
+            "--profile records the bytes of a run of one setting; a sweep does not record them"
+        );
         std::process::exit(2);
     }
     let mut results = vec![];
@@ -1115,7 +1117,13 @@ fn main() {
         if let Some(file) = &args.profile {
             let (rel, id) = produced::profile(std::path::Path::new(file));
             payload["profiles"] = json!({ rel: id });
-            payload["produced"] = json!(produced::produced(rpc, &world.c, SCHEME_ID, REPLACEMENT_SCHEME, &r["phases"]));
+            payload["produced"] = json!(produced::produced(
+                rpc,
+                &world.c,
+                SCHEME_ID,
+                REPLACEMENT_SCHEME,
+                &r["phases"]
+            ));
         }
         ("kem-swap-drill", payload)
     };

@@ -20,15 +20,24 @@ pub fn canonical(v: &Value) -> String {
         Value::Null => "null".into(),
         Value::Bool(b) => b.to_string(),
         Value::Number(n) => {
-            assert!(n.is_i64() || n.is_u64(), "a descriptor has no floating point numbers");
+            assert!(
+                n.is_i64() || n.is_u64(),
+                "a descriptor has no floating point numbers"
+            );
             n.to_string()
         }
         Value::String(s) => string(s),
-        Value::Array(a) => format!("[{}]", a.iter().map(canonical).collect::<Vec<_>>().join(",")),
+        Value::Array(a) => format!(
+            "[{}]",
+            a.iter().map(canonical).collect::<Vec<_>>().join(",")
+        ),
         Value::Object(o) => {
             let mut keys: Vec<&String> = o.keys().collect();
             keys.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
-            let members: Vec<String> = keys.iter().map(|k| format!("{}:{}", string(k), canonical(&o[k.as_str()]))).collect();
+            let members: Vec<String> = keys
+                .iter()
+                .map(|k| format!("{}:{}", string(k), canonical(&o[k.as_str()])))
+                .collect();
             format!("{{{}}}", members.join(","))
         }
     }
@@ -71,16 +80,27 @@ pub fn profile(path: &Path) -> (String, String) {
         .output()
         .expect("git");
     let top = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    let rel = abs.strip_prefix(&top).map_or_else(|_| abs.display().to_string(), |r| r.display().to_string());
+    let rel = abs
+        .strip_prefix(&top)
+        .map_or_else(|_| abs.display().to_string(), |r| r.display().to_string());
     (rel, profile_id(&doc))
 }
 
 fn topics(l: &Value) -> Vec<FixedBytes<32>> {
-    l["topics"].as_array().unwrap().iter().map(|t| FixedBytes::<32>::from_slice(&unhex(t.as_str().unwrap()))).collect()
+    l["topics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| FixedBytes::<32>::from_slice(&unhex(t.as_str().unwrap())))
+        .collect()
 }
 
 fn block(l: &Value) -> u64 {
-    u64::from_str_radix(l["blockNumber"].as_str().unwrap().trim_start_matches("0x"), 16).unwrap()
+    u64::from_str_radix(
+        l["blockNumber"].as_str().unwrap().trim_start_matches("0x"),
+        16,
+    )
+    .unwrap()
 }
 
 /// The phase whose blocks hold `b`, from the record's `phases` ({name: {"blocks": [from, to]}}).
@@ -100,7 +120,13 @@ fn phase_of(phases: &Value, b: u64) -> String {
 /// under the suites its profile lists (0xf3 and X-Wing) and registers only entries of the
 /// profile's forms under `scheme`, so those are expected to read `valid`; the no-agility
 /// baseline's entries under `stand_in` are expected to read `outside`.
-pub fn produced(rpc: &Rpc, c: &Contracts, scheme: u64, stand_in: u64, phases: &Value) -> Vec<Value> {
+pub fn produced(
+    rpc: &Rpc,
+    c: &Contracts,
+    scheme: u64,
+    stand_in: u64,
+    phases: &Value,
+) -> Vec<Value> {
     let mut items = vec![];
     let topic0 = hex0x(demo::Announcement::SIGNATURE_HASH.as_slice());
     for l in rpc.logs(json!({"address": hex0x(&c.announcer), "fromBlock": "0x0", "toBlock": "latest", "topics": [topic0]})) {
@@ -142,6 +168,9 @@ mod tests {
     #[test]
     fn canonical_sorts_keys_and_escapes_as_json_stringify() {
         let v = json!({"b": 1, "a": [true, null, "x\n\u{1}é"], "B": {"z": -2, "y": "q\"/"}});
-        assert_eq!(canonical(&v), "{\"B\":{\"y\":\"q\\\"/\",\"z\":-2},\"a\":[true,null,\"x\\n\\u0001é\"],\"b\":1}");
+        assert_eq!(
+            canonical(&v),
+            "{\"B\":{\"y\":\"q\\\"/\",\"z\":-2},\"a\":[true,null,\"x\\n\\u0001é\"],\"b\":1}"
+        );
     }
 }
